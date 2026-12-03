@@ -48,7 +48,9 @@ private func run() {
         ("placementEmptySpace", placementEmptySpace),
         ("windowSizePersists", windowSizePersists),
         ("cardResize", cardResize),
-        ("newStickySize", newStickySize)
+        ("newStickySize", newStickySize),
+        ("listMarkdownParsing", listMarkdownParsing),
+        ("batchAddListItems", batchAddListItems)
     ]
     for (name, test) in cases {
         do {
@@ -244,4 +246,52 @@ private func newStickySize() throws {
     let block = store.addSticky()
     check(block.width == BlockLayout.newCardSize.width && block.height == BlockLayout.newCardSize.height, "新建标签默认尺寸")
     check(store.block(with: block.id)?.height == BlockLayout.newCardSize.height, "新建标签尺寸已保存")
+}
+
+@MainActor
+private func listMarkdownParsing() throws {
+    let source = """
+    # Shopping
+    - [ ] milk
+    - [x] eggs
+    * bread
+    + [X] butter
+    1. apples
+    2) pears
+    plain line
+
+    ---
+
+    > quoted
+    ```
+    code block
+    ```
+    """
+    let items = parseListMarkdown(source)
+    check(items.map(\.text) == ["milk", "eggs", "bread", "butter", "apples", "pears", "plain line", "quoted"], "Markdown 清单解析文本")
+    check(items.map(\.done) == [false, true, false, true, false, false, false, false], "Markdown 任务框状态")
+    check(parseListMarkdown("   \n\n").isEmpty, "空白源码不产生事项")
+}
+
+@MainActor
+private func batchAddListItems() throws {
+    let dir = try tempDir()
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let url = dir.appendingPathComponent("blocks.json")
+    let store = BlocStore(storageURL: url)
+    let block = store.addList()
+
+    let added = store.addListItems(id: block.id, """
+    - [ ] one
+    - [x] two
+    3. three
+    """)
+    check(added == 3, "批量添加返回条数")
+    let items = store.listItems(id: block.id)
+    check(items.map(\.text) == ["one", "two", "three"], "批量添加文本")
+    check(items.map(\.done) == [false, true, false], "批量添加完成状态")
+    check(store.addListItems(id: block.id, "  \n\n") == 0, "空白批量不新增")
+
+    let reloaded = BlocStore(storageURL: url)
+    check(reloaded.listItems(id: block.id).map(\.text) == ["one", "two", "three"], "批量添加持久化")
 }

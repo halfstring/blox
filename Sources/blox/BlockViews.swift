@@ -210,6 +210,9 @@ struct ListBody: View {
     @EnvironmentObject private var settings: AppSettings
     let blockID: UUID
     @State private var draft = ""
+    @State private var batchText = ""
+    @State private var isBatchOpen = false
+    @FocusState private var batchFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -236,11 +239,84 @@ struct ListBody: View {
                         store.addListItem(id: blockID, draft)
                         draft = ""
                     }
+                Button {
+                    isBatchOpen.toggle()
+                    if !isBatchOpen { batchText = "" }
+                } label: {
+                    HStack(spacing: 3) {
+                        Image(systemName: "list.bullet.rectangle.portrait")
+                            .font(.system(size: 10, weight: .medium))
+                        Text(settings.strings.batchAdd)
+                            .font(.system(size: 10))
+                    }
+                    .foregroundStyle(isBatchOpen ? Paper.ink : Paper.secondary)
+                    .padding(.horizontal, 6)
+                    .frame(height: 20)
+                    .background(
+                        (isBatchOpen ? Paper.ink.opacity(0.10) : Paper.ink.opacity(0.05)),
+                        in: RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    )
+                }
+                .buttonStyle(.plain)
+                .help(settings.strings.batchHint)
             }
             .padding(.top, 2)
+            if isBatchOpen {
+                batchEditor
+            }
         }
         .padding(.horizontal, 12)
         .padding(.bottom, 20)
+    }
+
+    private var batchEditor: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(settings.strings.batchHint)
+                .font(.system(size: 10))
+                .foregroundStyle(Paper.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            TextEditor(text: $batchText)
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(Paper.ink)
+                .tint(Paper.ink)
+                .scrollContentBackground(.hidden)
+                .focused($batchFocused)
+                .frame(height: 84)
+                .padding(4)
+                .background(
+                    Paper.ink.opacity(0.04),
+                    in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .strokeBorder(Paper.hairline, lineWidth: 1)
+                )
+                .onAppear { batchFocused = true }
+            HStack(spacing: 8) {
+                Spacer()
+                Button(settings.strings.cancel) {
+                    closeBatch()
+                }
+                .buttonStyle(.plain)
+                .font(.system(size: 11))
+                .foregroundStyle(Paper.secondary)
+                Button(settings.strings.add) {
+                    store.addListItems(id: blockID, batchText)
+                    closeBatch()
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .tint(Paper.ink)
+                .disabled(batchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .padding(.top, 2)
+    }
+
+    private func closeBatch() {
+        batchText = ""
+        isBatchOpen = false
+        batchFocused = false
     }
 }
 

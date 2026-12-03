@@ -133,14 +133,19 @@ public final class BlocStore: ObservableObject {
     }
 
     public func addListItem(id: UUID, _ text: String) {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
+        addListItems(id: id, text)
+    }
+
+    @discardableResult
+    public func addListItems(id: UUID, _ source: String) -> Int {
+        guard case .list? = block(with: id)?.kind else { return 0 }
+        let items = parseListMarkdown(source)
+        guard !items.isEmpty else { return 0 }
         mutate(id: id) { block in
             guard case let .list(content) = block.kind else { return }
-            var items = content.items
-            items.append(ListItem(id: UUID(), text: trimmed, done: false))
-            block.kind = .list(ListContent(title: content.title, items: items))
+            block.kind = .list(ListContent(title: content.title, items: content.items + items))
         }
+        return items.count
     }
 
     public func toggleListItem(blockID: UUID, itemID: UUID) {

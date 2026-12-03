@@ -37,6 +37,10 @@ struct Strings {
     var resizeHelp: String { t("Drag to resize the window", "拖拽调整窗口大小") }
     var listTitle: String { t("Title", "标题") }
     var newItem: String { t("New item", "新事项") }
+    var batchAdd: String { t("Batch", "批量") }
+    var batchHint: String { t("Paste Markdown, one item per line. Task boxes - [ ] / - [x] are supported.", "粘贴 Markdown，每行一条；支持 - [ ] / - [x] 任务框。") }
+    var add: String { t("Add", "添加") }
+    var cancel: String { t("Cancel", "取消") }
     var emptyItem: String { t("(empty)", "（空）") }
     var delete: String { t("Delete", "删除") }
     var reminderPrefix: String { t("Reminder", "提醒") }
