@@ -180,9 +180,11 @@ struct BlockCard: View {
         case .list:
             ScrollView { ListBody(store: store, blockID: block.id) }
                 .scrollIndicators(.hidden)
+                .textSelection(.enabled)
         case .reminder:
             ScrollView { ReminderBody(store: store, blockID: block.id) }
                 .scrollIndicators(.hidden)
+                .textSelection(.enabled)
         }
     }
 }
